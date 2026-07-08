@@ -32,3 +32,28 @@ spawnWithForwardedSignals("node", [entry], {
   stdio: "inherit",
   env: childEnv,
 });
+
+// Keep-alive ping loop for Hugging Face Spaces
+const pingSpace = () => {
+  const hfUrl = process.env.HF_SPACE_URL || (process.env.SPACE_HOST ? `https://${process.env.SPACE_HOST}/` : null);
+  if (!hfUrl) {
+    console.log("[Keep-Alive] No space URL detected (SPACE_HOST or HF_SPACE_URL). Skipping ping loop.");
+    return;
+  }
+
+  console.log(`[Keep-Alive] Starting keep-alive ping loop for target: ${hfUrl}`);
+  
+  // Ping every 9 minutes (540000 ms)
+  setInterval(async () => {
+    try {
+      console.log(`[Keep-Alive] Sending ping to ${hfUrl}...`);
+      const res = await fetch(hfUrl, { headers: { "User-Agent": "OmniRoute-KeepAlive/1.0" } });
+      console.log(`[Keep-Alive] Ping result: status ${res.status}`);
+    } catch (err) {
+      console.error(`[Keep-Alive] Ping error:`, err.message);
+    }
+  }, 540000);
+};
+
+// Run after 15 seconds to let the server start
+setTimeout(pingSpace, 15000);
